@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HaiGo waitlist: learn to read Korean</title>
+<meta name="description" content="Get one email when HaiGo, the app from Hangul a Day, launches on the App Store.">
+<link rel="stylesheet" href="style.css">
+<style>
+  form { display: grid; gap: 12px; margin-top: 8px; }
+  label.field { font-size: 14px; font-weight: 600; }
+  input[type=email] { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid var(--border);
+    border-radius: 10px; background: #fff; }
+  .row { display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+  .check input { margin-top: 4px; }
+  button { font: inherit; font-weight: 700; font-size: 16px; padding: 13px 18px; border: 0; border-radius: 10px;
+    background: var(--teal); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  .hp { position: absolute; left: -9999px; }
+  #msg { font-weight: 600; min-height: 1.4em; }
+  #msg.err { color: #a3332a; }
+  .small { font-size: 13px; color: var(--muted); }
+  .linkbtn { background: none; color: var(--teal); padding: 0; font-size: 13px; font-weight: 600; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <div class="mark">語</div>
+    <div class="name"><a href="index.html">HaiGo</a></div>
+    <nav>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </header>
+  <h1>Learn to read Korean with HaiGo.</h1>
+  <p>HaiGo is the app from <strong>Hangul a Day</strong>. It teaches Hangul the way the videos do: letters first,
+  then words, then real sentences, with quizzes, spaced reviews and writing practice. Japanese is in there too.</p>
+  <p>It isn't on the App Store yet. Leave your email and you'll get <strong>one email when it launches</strong>.
+  No newsletter, and your email is never shared or sold.</p>
+
+  <div class="card">
+    <form id="f" novalidate>
+      <label class="field" for="email">Your email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <div class="row" role="radiogroup" aria-label="Which language first?">
+        <label><input type="radio" name="language" value="ko" checked> Korean</label>
+        <label><input type="radio" name="language" value="ja"> Japanese</label>
+      </div>
+      <label class="check"><input id="consent" type="checkbox" required> <span>Email me when HaiGo launches.
+        I'm 13 or older, and I've read the <a href="privacy.html#waitlist">privacy policy</a>.</span></label>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button id="go" type="submit">Join the waitlist</button>
+      <div id="msg" role="status" aria-live="polite"></div>
+    </form>
+    <p class="small">Changed your mind? Type your email above and
+      <button class="linkbtn" id="rm" type="button">remove it from the waitlist</button>.</p>
+  </div>
+
+  <p>Until then: new Korean every day on
+  <a href="https://www.instagram.com/hanguladay/">Instagram</a> and
+  <a href="https://www.youtube.com/channel/UC-OHP5b78qT1RBx0eMfKzmQ">YouTube</a>.</p>
+  <footer class="site">© 2026 HaiGo · Part of the HaiLife family of apps.</footer>
+</div>
+<script>
+  const URL_ = "https://qjrqfjxvihozbyjjfbuw.supabase.co/functions/v1/waitlist";
+  const f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
+  const from = (new URLSearchParams(location.search).get("from") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+  function say(text, err) { msg.textContent = text; msg.className = err ? "err" : ""; }
+  async function send(body) {
+    const r = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return { status: r.status, data: await r.json().catch(() => ({})) };
+  }
+  const email = () => document.getElementById("email").value.trim();
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(email())) return say("Please check your email address.", true);
+    if (!document.getElementById("consent").checked) return say("Please tick the box so we can email you.", true);
+    go.disabled = true; say("Adding you…");
+    try {
+      const { status, data } = await send({ email: email(), consent: true, source: from || null,
+        language: f.language.value, website: f.website.value });
+      if (status === 200) { say(data.already ? "You're already on the list. See you at launch!" : "You're on the list. See you at launch! 🎉"); f.reset(); }
+      else if (status === 429) say("Too many tries from here today. Please try again tomorrow.", true);
+      else say("That didn't work. Please check your email and try again.", true);
+    } catch { say("Couldn't reach the waitlist. Please try again in a minute.", true); }
+    go.disabled = false;
+  });
+  document.getElementById("rm").addEventListener("click", async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(email())) return say("Type the email to remove in the box above.", true);
+    try {
+      const { status, data } = await send({ email: email(), remove: true });
+      say(status === 200 ? (data.removed ? "Removed. You won't hear from us." : "That email wasn't on the list.") : "That didn't work. Please try again.", status !== 200);
+    } catch { say("Couldn't reach the waitlist. Please try again in a minute.", true); }
+  });
+</script>
+</body>
+</html>
